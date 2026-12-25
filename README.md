@@ -61,3 +61,5 @@ Erwartung: `{"ok":true,"storage":"kv",...}`
 - `public/sw.js` – Service Worker (`/api/*` wird nicht gecacht)
 - `functions/` – Pages Functions (Backup-API)
 - `wrangler.toml` – Pages + KV Binding
+
+Setup-Check: Push und Pull Request durch Hermes Projects getestet.

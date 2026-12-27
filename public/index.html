@@ -291,7 +291,7 @@ const I18N = {
   cloudRestored:"Cloud-Backup geladen.", cloudUnlinked:"Gerät getrennt (Cloud bleibt).", cloudDeleted:"Cloud-Backup gelöscht.",
   cloudShare:"Code teilen", cloudCopy:"Code kopieren", cloudConflict:"Konflikt: bitte erneut sichern.", cloudUnsupported:"Dieses Backup braucht eine neuere App-Version.",
   cloudWarnAccess:"Wer den Code hat, kann lesen und überschreiben.", cloudExpire:"Gültig bis {t}", cloudSyncNow:"Jetzt sichern", cloudShowCode:"Code anzeigen",
-  reset:"Fortschritt zurücksetzen", resetQ:"Wirklich alle Lerndaten löschen? Einstellungen bleiben erhalten.", resetYes:"Ja, zurücksetzen", cancel:"Abbrechen", resetDone:"Fortschritt zurückgesetzt.",
+  reset:"Fortschritt zurücksetzen", resetQ:"Wirklich alle Lerndaten löschen? Einstellungen bleiben erhalten.", resetCloud:"Ein Cloud-Backup ist verknüpft. Neuer Fortschritt überschreibt es. Exportiere deine Daten am besten vorher.", resetYes:"Ja, zurücksetzen", cancel:"Abbrechen", resetDone:"Fortschritt zurückgesetzt.",
   aboutTitle:"Datenquellen", aboutText:"HSK 3.0 (2021), Stufen 1 bis 6 sowie 7–9 als gemeinsamer Block, insgesamt {n} Wörter. Deutsche Bedeutungen mit Hinweis „DE von Claude ergänzt“ und Beispielsätze von Claude bitte prüfen.",
   checkCount:"{n} Bedeutungen von Claude ergänzt", review:"Ansehen",
   noAudio:"Keine chinesische Stimme auf diesem Gerät verfügbar.", emptyPool:"In dieser Auswahl gibt es keine passenden Wörter.", needSeen:"Für diesen Modus brauchst du mindestens 4 Wörter in der Auswahl.",
@@ -348,7 +348,7 @@ const I18N = {
   cloudRestored:"Cloud backup loaded.", cloudUnlinked:"Device unlinked (cloud kept).", cloudDeleted:"Cloud backup deleted.",
   cloudShare:"Share code", cloudCopy:"Copy code", cloudConflict:"Conflict: please save again.", cloudUnsupported:"This backup needs a newer app version.",
   cloudWarnAccess:"Anyone with the code can read and overwrite.", cloudExpire:"Valid until {t}", cloudSyncNow:"Back up now", cloudShowCode:"Show code",
-  reset:"Reset progress", resetQ:"Really delete all study data? Settings are kept.", resetYes:"Yes, reset", cancel:"Cancel", resetDone:"Progress reset.",
+  reset:"Reset progress", resetQ:"Really delete all study data? Settings are kept.", resetCloud:"A cloud backup is linked. New progress will overwrite it. We suggest exporting your data first.", resetYes:"Yes, reset", cancel:"Cancel", resetDone:"Progress reset.",
   aboutTitle:"Data sources", aboutText:"HSK 3.0 (2021), levels 1 to 6 plus 7–9 as one band, {n} words in total. Please check German meanings marked “DE added by Claude” and example sentences by Claude.",
   checkCount:"{n} meanings added by Claude", review:"View",
   noAudio:"No Chinese voice is available on this device.", emptyPool:"There are no matching words in this selection.", needSeen:"This mode needs at least 4 words in the selection.",
@@ -580,7 +580,7 @@ function viewStats(){
     <div class="kpi"><b>${learned.toLocaleString()}</b><span>${t("kLearned")}</span></div>
   </div>
   <section class="panel"><h3>${t("activity")}</h3>
-    <div class="spark">${days.map((x,i)=>`<div class="${i===13?"today":""}" style="height:${(m.log[x]||0)/mx*100}%" title="${x}: ${m.log[x]||0}"></div>`).join("")}</div>
+    <div class="spark">${days.map((x,i)=>`<div class="${i===13?"today":""}" style="height:${esc((m.log[x]||0)/mx*100)}%" title="${x}: ${esc(m.log[x]||0)}"></div>`).join("")}</div>
     <div class="sparkx">${days.map(x=>`<span>${+x.slice(8)}</span>`).join("")}</div>
   </section>
   <section class="panel"><div class="row between"><h3>${t("perLevel")}</h3></div>
@@ -669,7 +669,7 @@ function wordSheet(id){
   const w=S.W[id], r=S.prog.p[id], m=S.prog.meta;
   const posTxt=w.pos.map(p=>t(POSKEY[p]||"")).filter(x=>x&&x.length<20).join(", ");
   let prog=`<p class="small muted" style="margin:0">${t("notSeen")}</p>`;
-  if(r) prog=`<p class="small" style="margin:0">${t("seenStats",{c:r[5],n:r[6],t:r[2]<=Date.now()?t("stDue"):new Date(r[2]).toLocaleDateString(m.lang==="en"?"en-US":"de-DE")})}</p>`;
+  if(r) prog=`<p class="small" style="margin:0">${esc(t("seenStats",{c:r[5],n:r[6],t:r[2]<=Date.now()?t("stDue"):new Date(r[2]).toLocaleDateString(m.lang==="en"?"en-US":"de-DE")}))}</p>`;
   openSheet(t("wordDetail"),`
     <div class="card">${bigHz(w.h)}<div class="row" style="justify-content:center"><span class="badge">HSK ${lvName(w.lv)}</span><span class="tag">${esc(catName(w.cat))}</span>${posTxt?`<span class="tag">${esc(posTxt)}</span>`:""}${audioBtn(w.h)}</div>
     ${backHtml(w,{forcePinyin:true,both:true})}</div>
@@ -916,7 +916,7 @@ function startSpeed(){
 function renderSpeed(){
   const sec=S.prog.meta.speedSec;
   if(!SES.running&&SES.end==null){
-    frame(0,"",`<div class="result"><div class="hz" style="font-size:64px;color:var(--seal)">快</div><h2>${t("mSpeed")}</h2><p class="muted">${t("speedReady",{n:sec})}</p></div>`,`<button class="btn seal block" data-act="speedGo" style="min-height:56px">${t("go")}</button>`);return;
+    frame(0,"",`<div class="result"><div class="hz" style="font-size:64px;color:var(--seal)">快</div><h2>${t("mSpeed")}</h2><p class="muted">${esc(t("speedReady",{n:sec}))}</p></div>`,`<button class="btn seal block" data-act="speedGo" style="min-height:56px">${t("go")}</button>`);return;
   }
   if(!SES.running) return endSpeed();
   const w=SES.items[SES.idx]; if(!w) return finishSpeed();
@@ -1115,54 +1115,58 @@ async function cloudFlushUpload(opts={}){
     return {ok:false, empty:true};
   }
   _cloudUploading=true;
-  try{
-    const norm=cloudNormCode(S.cloud.code);
-    const id=await cloudBackupId(norm);
-    const envelope=await cloudEncrypt(norm, cloudExportPayload());
-    const headers={};
-    if(S.cloud.etag) headers["if-match"]=S.cloud.etag;
-    const {res,data}=await cloudApi(`/api/backup/${id}`, {
-      method:"PUT",
-      headers,
-      body: JSON.stringify({ ...envelope, etag:S.cloud.etag||undefined }),
-      keepalive: !!opts.keepalive
-    });
-    if(res.status===404){
-      // First upload after link without create, or expired — try create path only if we own mint.
-      S.cloud.pending=true; cloudSave();
-      return {ok:false, gone:true};
-    }
-    if(res.status===412){
-      S.cloud.pending=true; cloudSave();
-      if(!opts.silent) toast(t("cloudConflict"));
-      await cloudResolveConflict(norm, id);
-      return {ok:false, conflict:true};
-    }
-    if(!res.ok){ cloudToastErr(opts); return {ok:false}; }
-    S.cloud.etag=data.etag||S.cloud.etag;
-    S.cloud.expiresAt=data.expiresAt||S.cloud.expiresAt;
-    S.cloud.lastSyncAt=Date.now();
-    S.cloud.pending=false;
-    _cloudErrShown=false;
-    cloudSave();
-    return {ok:true};
-  }catch(e){
+  try{ return await cloudPut(opts, false); }
+  catch(e){
     cloudToastErr(opts);
     return {ok:false};
   }finally{ _cloudUploading=false; }
 }
+// One PUT. Runs under the _cloudUploading lock; after a 412 it merges and calls itself once with isRetry.
+async function cloudPut(opts, isRetry){
+  const norm=cloudNormCode(S.cloud.code);
+  const id=await cloudBackupId(norm);
+  const envelope=await cloudEncrypt(norm, cloudExportPayload());
+  const headers={};
+  if(S.cloud.etag) headers["if-match"]=S.cloud.etag;
+  const {res,data}=await cloudApi(`/api/backup/${id}`, {
+    method:"PUT",
+    headers,
+    body: JSON.stringify({ ...envelope, etag:S.cloud.etag||undefined }),
+    keepalive: !!opts.keepalive
+  });
+  if(res.status===404){
+    // First upload after link without create, or expired — try create path only if we own mint.
+    S.cloud.pending=true; cloudSave();
+    return {ok:false, gone:true};
+  }
+  if(res.status===412){
+    S.cloud.pending=true; cloudSave();
+    if(!isRetry && await cloudResolveConflict(norm, id)) return cloudPut(opts, true);
+    if(!opts.silent) toast(t("cloudConflict"));
+    return {ok:false, conflict:true};
+  }
+  if(!res.ok){ cloudToastErr(opts); return {ok:false}; }
+  S.cloud.etag=data.etag||S.cloud.etag;
+  S.cloud.expiresAt=data.expiresAt||S.cloud.expiresAt;
+  S.cloud.lastSyncAt=Date.now();
+  S.cloud.pending=false;
+  _cloudErrShown=false;
+  cloudSave();
+  return {ok:true};
+}
+// Merge remote into local. True only if the merge worked, so an unreadable remote is never overwritten.
 async function cloudResolveConflict(norm, id){
   try{
     const {res,data}=await cloudApi(`/api/backup/${id}`);
-    if(!res.ok||!data) return;
-    if(data.cryptoV>CLOUD_CRYPTO_V){ toast(t("cloudUnsupported")); return; }
+    if(!res.ok||!data) return false;
+    if(data.cryptoV>CLOUD_CRYPTO_V){ toast(t("cloudUnsupported")); return false; }
     const txt=await cloudDecrypt(norm, data);
-    // Merge remote into local, then retry put once.
-    importData(txt, true, {silent:true, keepSheet:true});
+    // noUpload: a scheduled upload here would turn repeated conflicts into an endless 8s cycle.
+    if(!importData(txt, true, {silent:true, keepSheet:true, noUpload:true})) return false;
     S.cloud.etag=data.etag||"";
     cloudSave();
-    await cloudFlushUpload({silent:true});
-  }catch(e){}
+    return true;
+  }catch(e){ return false; }
 }
 function cloudShowCodeSheet(code, {fresh}={}){
   const shown=cloudFormatCode(cloudNormCode(code));
@@ -1318,18 +1322,67 @@ async function doExport(){
   }catch(e){}
   openSheet(t("export"),`<p class="small" style="margin:0">${t("exportFallback")}</p><textarea id="exportTxt" readonly>${esc(payload)}</textarea><button class="btn primary" data-act="copyExport">${t("copy")}</button>`);
 }
+// Import cleaning: everything is rebuilt from known keys and types, invalid entries are dropped one by one.
+const MAX_TS=864e13; // largest valid Date in ms
+const hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const isNum=(x,lo=0,hi=Number.MAX_SAFE_INTEGER)=>typeof x==="number"&&x>=lo&&x<=hi;
+const isInt=(x,lo,hi)=>isNum(x,lo,hi)&&Number.isInteger(x);
+const isWordId=k=>/^(0|[1-9]\d*)$/.test(k)&&+k<S.W.length;
+function cleanMap(src,keyOk,clean){
+  const out={}; if(!isObj(src)) return out;
+  for(const k of Object.keys(src)){ if(!keyOk(k)) continue; const v=clean(src[k]); if(v!==undefined) out[k]=v; }
+  return out;
+}
+function cleanProg(r){ // see "record" at schedule(); lastSeen may be missing in old records
+  if(!Array.isArray(r)) return;
+  const [ivl,ease,due,reps,lapses,cor,seen,last=0]=r;
+  if(!isNum(ivl)||!isNum(ease,1)||!isNum(due,0,MAX_TS)||![reps,lapses,cor,seen].every(x=>isInt(x))||cor>seen||!isNum(last,0,MAX_TS)) return;
+  return [ivl,Math.max(1.3,ease),due,reps,lapses,cor,seen,last];
+}
+function cleanCard(r){ // [correct, seen, lastSeen(ms)]
+  if(!Array.isArray(r)) return;
+  const [cor,seen,last=0]=r;
+  if(!isInt(cor)||!isInt(seen)||cor>seen||!isNum(last,0,MAX_TS)) return;
+  return [cor,seen,last];
+}
+function cleanMeta(m){
+  const oneOf=(...a)=>x=>a.includes(x), bool=x=>typeof x==="boolean";
+  const ok={lang:oneOf("de","en"),back:oneOf("de","en","both"),pinyin:bool,audio:bool,font:oneOf("kai","song","hei"),theme:oneOf("sys","light","dark"),
+    newPerDay:x=>isInt(x,1,500),session:x=>isInt(x,1,500),speedSec:x=>isInt(x,5,3600),setAt:x=>isNum(x,0,MAX_TS)};
+  const out={}; for(const k in ok) if(hasOwn(m,k)&&ok[k](m[k])) out[k]=m[k];
+  const ints=(a,lo,hi)=>Array.isArray(a)?[...new Set(a.filter(x=>isInt(x,lo,hi)))]:[];
+  const levels=ints(m.levels,1,7); if(levels.length) out.levels=levels;
+  // An empty list means "all topics", so a list with only invalid entries must not become one.
+  const cats=ints(m.cats,0,S.cats.length-1); if(cats.length||(Array.isArray(m.cats)&&!m.cats.length)) out.cats=cats;
+  const day=k=>/^\d{4}-\d{2}-\d{2}$/.test(k), count=x=>isInt(x)?x:undefined;
+  out.log=cleanMap(m.log,day,count); out.newLog=cleanMap(m.newLog,day,count);
+  const pl=m.placement;
+  if(isObj(pl)&&isInt(pl.rec,1,7)) out.placement={rec:pl.rec,at:isNum(pl.at,0,MAX_TS)?pl.at:0,
+    res:cleanMap(pl.res,k=>/^[1-7]$/.test(k),r=>Array.isArray(r)&&isInt(r[0])&&isInt(r[1])&&r[0]<=r[1]?[r[0],r[1]]:undefined)};
+  return out;
+}
+function cleanProgress(raw){ // null = not a usable export
+  if(!isObj(raw)||!isObj(raw.p)||!isObj(raw.meta)) return null;
+  const p=cleanMap(raw.p,isWordId,cleanProg);
+  const c=cleanMap(raw.c,k=>hasOwn(S.C,k)||(k[0]==="w"&&isWordId(k.slice(1))),cleanCard);
+  // Records present but none valid: reject, otherwise "replace" would wipe local progress.
+  const had=Object.keys(raw.p).length+(isObj(raw.c)?Object.keys(raw.c).length:0);
+  if(had&&!Object.keys(p).length&&!Object.keys(c).length) return null;
+  return {p,c,meta:cleanMeta(raw.meta)};
+}
 function importData(txt,merge,opts={}){
   let d; try{d=JSON.parse(txt)}catch(e){ if(!opts.silent) toast(t("importBad")); return false; }
-  const p=d&&d.progress; if(!p||typeof p!=="object"||!p.p||!p.meta){ if(!opts.silent) toast(t("importBad")); return false; }
+  const p=cleanProgress(d&&d.progress); if(!p){ if(!opts.silent) toast(t("importBad")); return false; }
   // Empty/fresh installs must not poison cloud merge with young timestamps.
   if(merge && progressWeight()===0) merge=false;
-  if(merge){ mergeRecs(S.prog.p,p.p); for(const c in (p.c||{})){const l=S.prog.c[c],r=p.c[c];if(!l||(r[2]||0)>(l[2]||0))S.prog.c[c]=r} S.prog.meta=mergeMeta(S.prog.meta,p.meta); }
-  else { S.prog={v:1,p:p.p,c:p.c||{},meta:{...DEF_META,...p.meta}}; }
+  if(merge){ mergeRecs(S.prog.p,p.p); for(const c in p.c){const l=S.prog.c[c],r=p.c[c];if(!l||(r[2]||0)>(l[2]||0))S.prog.c[c]=r} S.prog.meta=mergeMeta(S.prog.meta,p.meta); }
+  else { S.prog={v:1,p:p.p,c:p.c,meta:{...DEF_META,...p.meta}}; }
   lsSet(); applyPrefs();
   if(!opts.keepSheet) closeSheet();
   render();
   if(!opts.silent) toast(t("importOk",{n:Object.keys(p.p).length}));
-  cloudScheduleUpload();
+  if(!opts.noUpload) cloudScheduleUpload();
   return true;
 }
 function importSheet(prefill){
@@ -1413,7 +1466,7 @@ document.addEventListener("click",e=>{
     case "cloudUnlink": cloudUnlink(); break;
     case "cloudDelete": openSheet(t("cloudDelete"),`<p style="margin:0">${t("cloudWarnAccess")}</p><div class="row"><button class="btn" data-act="closeSheet">${t("cancel")}</button><button class="btn seal" data-act="cloudDeleteYes">${t("cloudDelete")}</button></div>`); break;
     case "cloudDeleteYes": cloudDeleteRemote(); break;
-    case "reset": openSheet(t("reset"),`<p style="margin:0">${t("resetQ")}</p><div class="row"><button class="btn" data-act="closeSheet">${t("cancel")}</button><button class="btn seal" data-act="resetYes">${t("resetYes")}</button></div>`); break;
+    case "reset": openSheet(t("reset"),`<p style="margin:0">${t("resetQ")}</p>${S.cloud&&S.cloud.enabled&&S.cloud.code?`<p style="margin:0;color:var(--seal)">${t("resetCloud")}</p>`:""}<div class="row"><button class="btn" data-act="closeSheet">${t("cancel")}</button><button class="btn seal" data-act="resetYes">${t("resetYes")}</button></div>`); break;
     case "resetYes": S.prog.p={}; S.prog.c={}; m.log={}; m.newLog={}; m.placement=null; save(); closeSheet(); render(); toast(t("resetDone")); break;
   }
 });
